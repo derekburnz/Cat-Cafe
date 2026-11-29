@@ -322,25 +322,34 @@ function SnowglobeWorld.buildPortal(parent: Instance): Model?
 end
 
 -- #5725: puts away the Town Square props on MAKE_ROOM's spots (the square is built first, at server start).
+-- whether a square prop called `name` with its pivot at (x, z) stands on one of MAKE_ROOM's spots
+function SnowglobeWorld.inTheWay(name: string, x: number, z: number): boolean
+	for _, spot in SnowglobeWorld.MAKE_ROOM do
+		if name == spot.asset and math.abs(x - spot.x) < 1 and math.abs(z - spot.z) < 1 then
+			return true
+		end
+	end
+	return false
+end
+
 function SnowglobeWorld.makeRoom()
 	local square = game:GetService("Workspace"):FindFirstChild("TownSquare", true)
 	if square == nil then
 		warn("[SnowglobeWorld] no TownSquare to make room in")
 		return
 	end
-	for _, child in square:GetChildren() do
+	-- descendants, not children: AreaWholeService cuts the square's props into Chunk models at boot, before this runs
+	local found: { Instance } = {}
+	for _, child in square:GetDescendants() do
 		if child:IsA("Model") then
 			local at = child:GetPivot().Position
-			for _, spot in SnowglobeWorld.MAKE_ROOM do
-				if
-					child.Name == spot.asset
-					and math.abs(at.X - spot.x) < 1
-					and math.abs(at.Z - spot.z) < 1
-				then
-					child.Parent = nil
-				end
+			if SnowglobeWorld.inTheWay(child.Name, at.X, at.Z) then
+				table.insert(found, child)
 			end
 		end
+	end
+	for _, model in found do
+		model.Parent = nil
 	end
 end
 

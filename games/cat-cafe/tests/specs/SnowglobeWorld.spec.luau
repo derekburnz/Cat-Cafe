@@ -104,5 +104,15 @@ return function()
 			)
 			expect(#SnowglobeWorld.MAKE_ROOM).to.equal(3)
 		end)
+
+		it("knows which square props stand on the globe's and the board's spots", function()
+			-- #5725: makeRoom walks the square's descendants (its props sit in AreaWhole Chunks by then) with this test
+			expect(SnowglobeWorld.inTheWay("CatCafe_Square_GardenMid", 60.75, 0)).to.equal(true)
+			expect(SnowglobeWorld.inTheWay("CatCafe_Square_GardenMid", -60.75, 0)).to.equal(true)
+			expect(SnowglobeWorld.inTheWay("CatCafe_Square_BuntingShort", 53, 0)).to.equal(true)
+			expect(SnowglobeWorld.inTheWay("CatCafe_Square_BuntingShort", -53, 0)).to.equal(false)
+			expect(SnowglobeWorld.inTheWay("CatCafe_Square_Garden", 60.75, 21.5)).to.equal(false)
+			expect(SnowglobeWorld.inTheWay("Chunk", 60.75, 0)).to.equal(false)
+		end)
 	end)
 end

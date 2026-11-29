@@ -10,8 +10,9 @@
 --                        FiresideRug in the lodge, the 12 patch snowflakes (SnowglobeFlake, each with an invisible
 --                        Touch part), the arrival pad (SnowglobeArrival) and the village's middle (SnowglobeCentre, the
 --                        part Effects/SnowglobeFx's snowfall centres on).
---   buildAdventBoard(parent, portal)  #5502: the advent calendar board (CatCafe_Square_AdventBoard, #5511) beside the
---                        globe, facing the cannon like it, on the first side whose spot is clear, tagged AdventBoard.
+--   makeRoom()           #5725: puts away the Town Square props on the globe's and the board's spots (MAKE_ROOM).
+--   buildAdventBoard(parent)  #5502: the advent calendar board (CatCafe_Square_AdventBoard, #5511) at the lane's west
+--                        end (ADVENT_AT, #5725), facing the cannon, tagged AdventBoard.
 --                        Its doors stay anchored and unwelded: the client's Effects/AdventFx swings them.
 --   landing()            where a trip in lands: the player spawn, facing the tree.
 --   areaInfo(folder)     the area as CatService knows the others (WorldBuilder.AreaInfo, id "snowglobe"): the 14 stray
@@ -23,7 +24,6 @@
 local CollectionService = game:GetService("CollectionService")
 
 local AssetRegistry = require(script.Parent.AssetRegistry)
-local HarvestWorld = require(script.Parent.HarvestWorld)
 
 local SnowglobeWorld = {}
 
@@ -39,11 +39,9 @@ SnowglobeWorld.FIREPLACE = "CatCafe_Decor_StoneFireplace"
 SnowglobeWorld.RUG = "CatCafe_Decor_FiresideRug"
 SnowglobeWorld.ADVENT_BOARD = "CatCafe_Square_AdventBoard" -- #5502: 7.4 wide, 14.2 tall, pivot at the base centre
 SnowglobeWorld.ADVENT_TAG = "AdventBoard" -- Controllers/AdventBoardController finds it
--- Board pivots in globe space (front -Z, toward the cannon): the globe is 26.2 wide, so 13.1 + 2 clear + 3.7 out to
--- either side, a little ahead of the globe's middle. The first spot with nothing standing in it wins.
-SnowglobeWorld.ADVENT_SPOTS =
-	{ Vector3.new(18.8, 0, -2), Vector3.new(-18.8, 0, -2), Vector3.new(0, 0, 16) }
-SnowglobeWorld.ADVENT_BOX = Vector3.new(8.4, 14, 3)
+-- #5725 (Derek 2026-11-29): the board stands at the lane's west end, in the garden strip where the middle bed was,
+-- facing the cannon down the lane (the globe stands at the east end, PORTAL_AT below).
+SnowglobeWorld.ADVENT_AT = Vector3.new(-59, 0.1, 0)
 
 SnowglobeWorld.PORTAL_TAG = "SnowglobePortal" -- Effects/SnowglobeFx (Presets.snowglobeFx.portalTag)
 SnowglobeWorld.PORTAL_TOUCH_TAG = "SnowglobePortalTouch"
@@ -58,10 +56,19 @@ SnowglobeWorld.CENTER = Vector3.new(-2400, 0, 2400)
 -- The set is 128 x 128 (Model-Agent), ground paint only, so the area gets its own Floor slab, its top at CENTER.Y.
 SnowglobeWorld.FLOOR_SIZE = Vector3.new(128, 4, 128)
 SnowglobeWorld.BARRIER_RADIUS = 57.8 -- the barrier ring's middle (CatCafe_Snowglobe_Set_002_Edge_Barrier, 1.6 thick)
--- The globe stands on Harvest Hollow's arch spot (HarvestWorld.ARCH_AT; Harvest is vaulted, so the arch is never
--- built), facing the cannon, and follows it when the Town Square layout moves it (#5224 v5 put it at (-24, 35), clear
--- of the Day Cart). The globe is 26.2 wide, its way in 5.2 in front of its pivot and its back 12.8 behind.
-SnowglobeWorld.PORTAL_AT = HarvestWorld.ARCH_AT
+-- The globe is 26.2 wide (its two trees), its way in 5.2 in front of its pivot and its back 12.8 behind.
+-- #5725 (Derek 2026-11-29: "its blocking other shops move it somewhere else in the town square more open"): it stood
+-- on Harvest's arch spot (-24, 35), in front of the Fish Market and the Decor Stand. It stands at the east end of the
+-- lane now, which leads nowhere since the side arches closed: its back to the garden wall (x 67.5), its way in at the
+-- lane's end facing the cannon, between the Mystic Pool and the night cart, in front of no station. The lane's lamps
+-- stand 1.4 off its base. The garden bed and the short bunting on its spot are put away while it stands (MAKE_ROOM).
+SnowglobeWorld.PORTAL_AT = Vector3.new(54.6, 0.1, 0)
+-- the Town Square props on the globe's and the board's spots (Layout.townSquare.props), by asset and spot
+SnowglobeWorld.MAKE_ROOM = {
+	{ asset = "CatCafe_Square_GardenMid", x = 60.75, z = 0 },
+	{ asset = "CatCafe_Square_BuntingShort", x = 53, z = 0 },
+	{ asset = "CatCafe_Square_GardenMid", x = -60.75, z = 0 },
+}
 SnowglobeWorld.PORTAL_WAY_IN = Vector3.new(0, 4.45, -5.2) -- CatCafe_Snowglobe_Portal_Portal_Glow, globe space
 
 -- CatCafe_Snowglobe_Set points_roblox (set space, front -Z): x, y, z, and for the stall, fireplace and rug a fourth
@@ -230,6 +237,37 @@ local function invisible(name: string, size: Vector3, cframe: CFrame, parent: In
 	return part
 end
 
+-- #5725 (Derek 2026-11-29: "maybe put a little exclamation mark at the stall so its more obvious"): a gold "!" over
+-- the Gift Stall, where Snowflakes are spent. A BillboardGui is a flat label that always turns to the camera.
+local function hintMark(model: Model)
+	local box, size = model:GetBoundingBox()
+	local anchor = invisible(
+		"GiftStallHint",
+		Vector3.new(1, 1, 1),
+		CFrame.new(box.Position + Vector3.new(0, size.Y / 2 + 2.5, 0)),
+		model
+	)
+	anchor.CanTouch = false
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "Hint"
+	gui.Size = UDim2.fromScale(3, 3) -- scale on a BillboardGui is studs, so it shrinks with distance like the stall
+	gui.LightInfluence = 0
+	gui.MaxDistance = 150
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Text = "!"
+	label.TextScaled = true
+	label.Font = Enum.Font.FredokaOne
+	label.TextColor3 = Color3.fromRGB(255, 205, 60)
+	label.Parent = gui
+	local stroke = Instance.new("UIStroke")
+	stroke.Thickness = 3
+	stroke.Color = Color3.fromRGB(90, 50, 20)
+	stroke.Parent = label
+	gui.Parent = anchor
+end
+
 -- A ProximityPrompt (the "press E" / tap button Roblox shows near an object) on `at`, else the model's PrimaryPart or
 -- first part.
 local function prompt(name: string, action: string, object: string, model: Model, at: BasePart?)
@@ -283,40 +321,51 @@ function SnowglobeWorld.buildPortal(parent: Instance): Model?
 	return portal
 end
 
--- #5502: whether nothing but ground stands in a board's box at `cframe` (the globe left out). Ground (a part whose
--- top is under 0.6 studs above the spot) and invisible touch parts do not count.
-local function clear(cframe: CFrame, portal: Instance): boolean
-	local params = OverlapParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { portal }
-	local box = SnowglobeWorld.ADVENT_BOX
-	local parts = game:GetService("Workspace")
-		:GetPartBoundsInBox(cframe * CFrame.new(0, box.Y / 2 + 0.6, 0), box, params)
-	for _, part in parts do
-		if
-			part.Transparency < 1
-			and part.Position.Y + part.Size.Y / 2 > cframe.Position.Y + 0.6
-		then
-			return false
+-- #5725: puts away the Town Square props on MAKE_ROOM's spots (the square is built first, at server start).
+-- whether a square prop called `name` with its pivot at (x, z) stands on one of MAKE_ROOM's spots
+function SnowglobeWorld.inTheWay(name: string, x: number, z: number): boolean
+	for _, spot in SnowglobeWorld.MAKE_ROOM do
+		if name == spot.asset and math.abs(x - spot.x) < 1 and math.abs(z - spot.z) < 1 then
+			return true
 		end
 	end
-	return true
+	return false
 end
 
--- The advent calendar board beside the globe, or nil while its model is not in the assets (#5511).
-function SnowglobeWorld.buildAdventBoard(parent: Instance, portal: Model): Model?
+function SnowglobeWorld.makeRoom()
+	local square = game:GetService("Workspace"):FindFirstChild("TownSquare", true)
+	if square == nil then
+		warn("[SnowglobeWorld] no TownSquare to make room in")
+		return
+	end
+	-- descendants, not children: AreaWholeService cuts the square's props into Chunk models at boot, before this runs
+	local found: { Instance } = {}
+	for _, child in square:GetDescendants() do
+		if child:IsA("Model") then
+			local at = child:GetPivot().Position
+			if SnowglobeWorld.inTheWay(child.Name, at.X, at.Z) then
+				table.insert(found, child)
+			end
+		end
+	end
+	for _, model in found do
+		model.Parent = nil
+	end
+end
+
+-- The board's turn: its front faces the cannon down the lane.
+function SnowglobeWorld.adventYaw(): number
+	local at = SnowglobeWorld.ADVENT_AT
+	return math.atan2(at.X, at.Z)
+end
+
+-- The advent calendar board at the lane's west end, or nil while its model is not in the assets (#5511).
+function SnowglobeWorld.buildAdventBoard(parent: Instance): Model?
 	if not AssetRegistry.known(SnowglobeWorld.ADVENT_BOARD) then
 		return nil
 	end
-	local base = portal:GetPivot()
-	local chosen = base * CFrame.new(SnowglobeWorld.ADVENT_SPOTS[1])
-	for _, spot in SnowglobeWorld.ADVENT_SPOTS do
-		local cframe = base * CFrame.new(spot)
-		if clear(cframe, portal) then
-			chosen = cframe
-			break
-		end
-	end
+	local chosen = CFrame.new(SnowglobeWorld.ADVENT_AT)
+		* CFrame.Angles(0, SnowglobeWorld.adventYaw(), 0)
 	local board = AssetRegistry.clone(SnowglobeWorld.ADVENT_BOARD)
 	board:PivotTo(chosen)
 	for _, part in board:GetDescendants() do
@@ -364,6 +413,7 @@ function SnowglobeWorld.buildArea(parent: Instance): (Folder, any)
 		)
 		front.CanTouch = false
 		prompt("SnowglobeStallPrompt", "Shop", "Gift Stall", stall, front)
+		hintMark(stall)
 		CollectionService:AddTag(stall, SnowglobeWorld.STALL_TAG)
 	end
 	place(SnowglobeWorld.FIREPLACE, turned(POINTS.fireplace), folder)

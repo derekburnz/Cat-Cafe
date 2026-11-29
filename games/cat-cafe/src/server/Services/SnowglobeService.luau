@@ -307,8 +307,13 @@ local function build()
 	SnowglobeService.portal = SnowglobeWorld.buildPortal(Workspace)
 	local portal = SnowglobeService.portal
 	if portal ~= nil then
-		-- #5502: the advent calendar board beside the globe; its doors stay shut by date and switch (AdventService)
-		local ok, err: any = pcall(SnowglobeWorld.buildAdventBoard, Workspace, portal)
+		-- #5725: the garden bed and bunting on the globe's and the board's spots go away while they stand
+		local moved, why: any = pcall(SnowglobeWorld.makeRoom)
+		if not moved then
+			warn("[SnowglobeService] make room failed: " .. tostring(why))
+		end
+		-- #5502: the advent calendar board at the lane's other end; its doors stay shut by date and switch (AdventService)
+		local ok, err: any = pcall(SnowglobeWorld.buildAdventBoard, Workspace)
 		if not ok then
 			warn("[SnowglobeService] advent board failed: " .. tostring(err))
 		end

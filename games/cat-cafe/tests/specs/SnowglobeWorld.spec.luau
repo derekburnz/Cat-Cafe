@@ -86,13 +86,23 @@ return function()
 			expect(look.X > 0.99).to.equal(true)
 		end)
 
-		it("puts the globe on Harvest's vaulted arch spot, facing the cannon", function()
-			expect(SnowglobeWorld.PORTAL_AT).to.equal(HarvestWorld.ARCH_AT)
+		it("puts the globe and the board at the lane's two ends, facing the cannon", function()
+			-- #5725: off every station's front; the globe's back (12.8 behind) clear of the garden wall at 67.5
 			local at = SnowglobeWorld.PORTAL_AT
+			expect(math.abs(at.Z) < 1).to.equal(true)
+			expect(at.X + 12.8 < 67.5).to.equal(true)
 			local toCannon = (Vector3.new(0, at.Y, 0) - at).Unit
 			expect(SnowglobeWorld.front(SnowglobeWorld.portalYaw()):Dot(toCannon) > 0.99).to.equal(
 				true
 			)
+			local board = SnowglobeWorld.ADVENT_AT
+			expect(math.abs(board.Z) < 1).to.equal(true)
+			expect(board.X < -54 and board.X - 2 > -67.5).to.equal(true)
+			local toCannonB = (Vector3.new(0, board.Y, 0) - board).Unit
+			expect(SnowglobeWorld.front(SnowglobeWorld.adventYaw()):Dot(toCannonB) > 0.99).to.equal(
+				true
+			)
+			expect(#SnowglobeWorld.MAKE_ROOM).to.equal(3)
 		end)
 	end)
 end

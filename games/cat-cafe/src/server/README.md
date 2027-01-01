@@ -18,5 +18,5 @@ Util/
   Guard.luau              remote argument validators
   RateLimiter.luau        token bucket per key
 Vendor/
-  ProfileStore.luau       MadStudioRoblox/ProfileStore (MIT), header changed to --!nonstrict only
+  ProfileStore.luau       MadStudioRoblox/ProfileStore (Apache-2.0, text in ProfileStore.LICENSE.md; the "(MIT)" in its line 2 is our own wrong note), header changed to --!nonstrict only
 ```

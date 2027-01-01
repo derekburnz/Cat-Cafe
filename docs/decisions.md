@@ -1270,3 +1270,9 @@ Derek, 21:11 UTC, answering the Nov 19 audit's Tier 4 wall: "it's fine to lower 
 - **Why this shape:** each step is 6 to 10 times the one before, and no tier before 7 waits on a Mythical, so luck does not block the climb.
 - **Not checked in the Pace sim.** Tier 8 (7,000,000,000 with cheapTiers) is now about 230 times Tier 7, so the wall moves there.
 - **Read:** Growth compares tier_4 to tier_7 reach one UTC day before and after the on-minute.
+
+## 2027-01-01: ProfileStore is Apache-2.0, and its license text sits beside it (#5729)
+- **What:** `games/cat-cafe/src/server/Vendor/ProfileStore.LICENSE.md` holds the Apache License 2.0 text and a short note, and `src/server/README.md` names Apache-2.0. Line 2 of `ProfileStore.luau` still says "(MIT)" and stays untouched.
+- **Why:** the ProfileStore repo's own `LICENSE` file and license label say Apache License 2.0. Our "Vendored from ... (MIT)" note was a mistake, and no copy of the license came with the file. Apache 2.0 asks that a copy of the license goes with every copy of the work. Found while saving Clean a Cat to the asset library.
+- **Why line 2 stays:** a vendored file is not edited. The license file says the note is wrong, and the note is put right the next time the whole file is replaced.
+- **Not checked:** the text is the standard Apache 2.0 text, not a byte copy of that repo's file.
